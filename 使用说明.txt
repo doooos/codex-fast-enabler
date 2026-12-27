@@ -1,0 +1,44 @@
+Codex App Fast 模式一键开启工具 (Windows)
+==========================================
+
+本工具用于解决：在 Windows 上使用中转站 API Key 运行 OpenAI Codex App 时，由于未登录 OpenAI 账号导致设置界面不显示 Fast 开关的问题。
+
+特点
+----
+- 单个独立 .exe，双击即可运行，不需要安装 Node.js、npm、npx 或 Python，也不需要联网。
+- 自动检测本机 Codex App 安装位置（同时兼容微软商店 MSIX 版与普通目录安装版）。
+- 针对微软商店版（C:\Program Files\WindowsApps 只读受保护目录），默认采用“独立副本模式”：将程序复制到用户可写目录再修改，不破坏原版商店应用，并自动在桌面创建“Codex (Fast模式)”快捷方式。
+- 针对普通可写安装目录，支持“原地修改模式”并自动保留 .fastbak 备份，随时可一键还原。
+
+使用步骤
+--------
+1. 将本软件（Codex-Fast模式一键开启.exe）复制到目标 Windows 电脑，双击打开。
+2. 工具会自动检测 Codex App 位置；若未自动检出，点击“选文件夹...”或“选 Codex.exe”手动指定。
+   （注意：手动选 exe 时请选择主目录下的 Codex.exe，不要选 resources\codex.exe。）
+3. 确认开启方式：
+   - 微软商店版：保持默认“独立副本模式”（默认存放于 %LocalAppData%\CodexFast）。
+   - 普通安装版 / 便携版：可选“原地修改模式”或“独立副本模式”。
+4. 点击“一键开启 Fast 模式”，等待进度条完成。
+5. 点击“启动 Codex (Fast)”或双击桌面快捷方式“Codex (Fast模式)”。
+6. 进入 Codex App 的 设置 (Settings) -> General，即可看到并开启 Fast 开关。
+
+底层执行的修改内容（同时兼容新版 Owl 分包与旧版单包）
+------------------------------------------------------
+- 新版 Codex App（含 resources\webview.asar 与 chrome.dll，如 26.1215+）：
+  1. 保留 app.asar 不变，原地等长修补 webview.asar 中的 serviceTierAccess / ipV4 权限判断（放行中转 API Key，解除 isLoading 阻塞并启用 Fast / Ultrafast 选项，不改变文件体积与索引偏移）。
+  2. 默认同时解锁全部思考等级（解除 3693343337 门控、ultra 过滤及 enabledReasoningEfforts 过滤，直接放行模型支持的 max / ultra 思考等级）。
+  3. 默认同时启用界面简体中文（把 i18n 默认开关 enable_i18n 从 false 改为 true，默认语言改为 zh-CN，解决中转模式下重启就恢复英文的问题；同时仍支持在设置页手动切换其他语言）。
+  4. 直接修改 chrome.dll 中的 Electron Fuses，关闭以下 4 项保护位：
+     - GrantFileProtocolExtraPrivileges = off
+     - EnableCookieEncryption = off
+     - OnlyLoadAppFromAsar = off
+     - EnableEmbeddedAsarIntegrityValidation = off
+- 旧版 Codex App（仅有 resources\app.asar 与 Codex.exe）：
+  1. 解压 resources\app.asar 到 resources\app，并将原 app.asar 重命名为 app.asar.fastbak。
+  2. 定位 webview\assets\general-settings-*.js 中校验 statsig_default_enable_features 与 fast_mode 的判断函数，保留 Hook 调用并将其返回值改为 true。
+  3. 关闭 Codex.exe 中的上述 4 项 Electron Fuses 保护位。
+
+更新与还原
+----------
+- 以后如果 Codex App 升级了新版本，重新打开本工具再点一次“一键开启 Fast 模式”即可自动同步更新。
+- 若不再需要，点击“一键还原 / 清理副本”即可恢复原版或删除独立副本与桌面快捷方式。
