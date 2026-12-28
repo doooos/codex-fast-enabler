@@ -52,7 +52,7 @@ namespace CodexFastEnabler
         {
             AutoScaleMode = AutoScaleMode.Font;
             Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular);
-            Text = "Codex App Fast 模式一键开启工具 v1.4 (Windows)";
+            Text = "Codex App Fast 模式一键开启工具 v1.4.1 (Windows)";
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(860, 690);
             MinimumSize = new Size(760, 620);

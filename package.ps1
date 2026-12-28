@@ -13,7 +13,7 @@ if (-not (Test-Path -LiteralPath $exePath)) {
 }
 
 New-Item -ItemType Directory -Path $distPath -Force | Out-Null
-$zipPath = Join-Path $distPath 'Codex-Fast模式一键开启-Windows-v1.4.0.zip'
+$zipPath = Join-Path $distPath 'Codex-Fast模式一键开启-Windows-v1.4.1.zip'
 
 $fs = [System.IO.File]::Open($zipPath, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write)
 try {

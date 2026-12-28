@@ -82,13 +82,11 @@ namespace CodexFastEnabler
             @"let\s+[A-Za-z_$][\w$]*=/\*cf\*/[A-Za-z_$][\w$]*\.supportedReasoningEfforts\s+,",
             RegexOptions.Compiled);
 
-        // --- Patch Group 2C: Global enabledReasoningEfforts Set (Q3tq) ---
-        // new Set(t(v)?t(_)??g:[...f.C(t,a.Kl.enabledReasoningEfforts),"persistent"])
-        private static readonly Regex RegexQ3tqEnabledSet = new Regex(
-            @"(new Set\()([A-Za-z_$][\w$]*\([A-Za-z_$][\w$]*\)\?[A-Za-z_$][\w$]*\([A-Za-z_$][\w$]*\)\?\?[A-Za-z_$][\w$]*:\[\.\.\.[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\([A-Za-z_$][\w$]*,[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\.enabledReasoningEfforts\),[""']persistent[""']\])(\))",
-            RegexOptions.Compiled);
-
-        private const string AllEffortsArrayLiteral = "[\"none\",\"minimal\",\"low\",\"medium\",\"high\",\"xhigh\",\"max\",\"ultra\"]";
+        // Legacy v1.4 Q3tq patch migration: v1.4 accidentally replaced Q3tq's dynamic Set (omitting "persistent").
+        // In v1.4.1+, fresh webview.asar keeps Q3tq untouched (so Persistent Mode & custom effort toggles work natively),
+        // and if an existing v1.4 copy is detected, we heal it to include "persistent".
+        private const string LegacyV14EffortsLiteral = "[\"none\",\"minimal\",\"low\",\"medium\",\"high\",\"xhigh\",\"max\",\"ultra\"]";
+        private const string HealedEffortsWithPersistent = "[\"low\",\"medium\",\"high\",\"xhigh\",\"max\",\"ultra\",\"persistent\"]";
 
         // --- Patch Group 3: Default Simplified Chinese (zh-CN) & enable_i18n ---
         // D?.get("enable_i18n",!1) -> D?.get("enable_i18n",!0)
@@ -313,25 +311,17 @@ namespace CodexFastEnabler
                             }
                         }
 
-                        // 2C) Global enabledReasoningEfforts Set (Q3tq) -> include max & ultra
-                        if (maybeQ3tq && currentText.IndexOf("enabledReasoningEfforts", StringComparison.Ordinal) >= 0)
+                        // 2C) Heal legacy v1.4 Q3tq patch if present (fresh installs keep Q3tq untouched so Persistent mode works natively)
+                        if (maybeQ3tq && currentText.IndexOf(LegacyV14EffortsLiteral, StringComparison.Ordinal) >= 0)
                         {
-                            bool qAlready;
-                            string afterQ;
-                            if (TryPatchEnabledEffortsSetEqualLength(currentText, out afterQ, out qAlready))
+                            string afterHeal;
+                            if (TryHealLegacyV14Q3tqEqualLength(currentText, out afterHeal))
                             {
                                 result.EnabledEffortsMatchedCount++;
-                                if (qAlready)
-                                {
-                                    fileTags.Add("全思考等级默认启用(已生效)");
-                                }
-                                else
-                                {
-                                    currentText = afterQ;
-                                    fileModified = true;
-                                    result.EnabledEffortsPatchedCount++;
-                                    fileTags.Add("全思考等级默认启用");
-                                }
+                                result.EnabledEffortsPatchedCount++;
+                                currentText = afterHeal;
+                                fileModified = true;
+                                fileTags.Add("修复Persistent模式");
                             }
                         }
 
@@ -631,65 +621,27 @@ namespace CodexFastEnabler
             return true;
         }
 
-        public static bool TryPatchEnabledEffortsSetEqualLength(string content, out string updated, out bool alreadyPatched)
+        public static bool TryHealLegacyV14Q3tqEqualLength(string content, out string updated)
         {
             updated = content;
-            alreadyPatched = false;
-
-            int anchor = content.IndexOf("reasoningEffortVisibility", StringComparison.Ordinal);
-            if (anchor < 0)
+            string needle = "new Set(" + LegacyV14EffortsLiteral;
+            int idx = content.IndexOf(needle, StringComparison.Ordinal);
+            if (idx < 0)
             {
                 return false;
             }
 
-            // Scan around every occurrence of reasoningEffortVisibility (there can be 2 in the same bundle)
-            int searchPos = 0;
-            bool anyMatched = false;
-            bool anyChanged = false;
-            string work = content;
-
-            while (searchPos < work.Length)
-            {
-                int idx = work.IndexOf("reasoningEffortVisibility", searchPos, StringComparison.Ordinal);
-                if (idx < 0)
-                {
-                    break;
-                }
-
-                int wStart = Math.Max(0, idx - 100);
-                int wEnd = Math.Min(work.Length, idx + 700);
-                string window = work.Substring(wStart, wEnd - wStart);
-
-                if (window.IndexOf("new Set(" + AllEffortsArrayLiteral, StringComparison.Ordinal) >= 0)
-                {
-                    anyMatched = true;
-                }
-                else
-                {
-                    Match m = RegexQ3tqEnabledSet.Match(window);
-                    if (m.Success)
-                    {
-                        string newWindow = ReplaceGroupEqualLength(window, RegexQ3tqEnabledSet, 2, AllEffortsArrayLiteral);
-                        if (newWindow != null && Encoding.UTF8.GetByteCount(newWindow) == Encoding.UTF8.GetByteCount(window))
-                        {
-                            work = work.Substring(0, wStart) + newWindow + work.Substring(wEnd);
-                            anyMatched = true;
-                            anyChanged = true;
-                        }
-                    }
-                }
-
-                searchPos = idx + "reasoningEffortVisibility".Length;
-            }
-
-            if (!anyMatched)
+            int origLen = Encoding.UTF8.GetByteCount(LegacyV14EffortsLiteral);
+            int newLen = Encoding.UTF8.GetByteCount(HealedEffortsWithPersistent);
+            if (newLen > origLen)
             {
                 return false;
             }
 
-            updated = work;
-            alreadyPatched = !anyChanged;
-            return true;
+            string replacement = HealedEffortsWithPersistent + new string(' ', origLen - newLen);
+            int replaceStart = idx + "new Set(".Length;
+            updated = content.Substring(0, replaceStart) + replacement + content.Substring(replaceStart + LegacyV14EffortsLiteral.Length);
+            return Encoding.UTF8.GetByteCount(updated) == Encoding.UTF8.GetByteCount(content);
         }
 
         public static bool TryPatchDefaultZhCnEqualLength(string content, out string updated, out bool alreadyPatched)

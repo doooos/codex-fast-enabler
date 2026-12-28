@@ -385,10 +385,10 @@ if (!effortsOut.includes('max') || !effortsOut.includes('ultra')) {
   console.error('FAIL ultra+max filter', effortsOut); process.exit(1);
 }
 
-// Verify Q3tq global Set includes max and ultra
-const qRes = modAll74.mod_q3tq(() => false, 'v', '_', ['low'], { C: () => ['low'] }, { Kl: { enabledReasoningEfforts: 'k' } });
-if (!qRes.set.has('max') || !qRes.set.has('ultra')) {
-  console.error('FAIL q3tq set', [...qRes.set]); process.exit(1);
+// Verify Q3tq stays native & preserves "persistent" (so Persistent Mode is never greyed out!)
+const qRes = modAll74.mod_q3tq(() => false, 'v', '_', ['low'], { C: () => ['low','high'] }, { Kl: { enabledReasoningEfforts: 'k' } });
+if (!qRes.set.has('persistent') || !qRes.set.has('high')) {
+  console.error('FAIL q3tq persistent preserved', [...qRes.set]); process.exit(1);
 }
 
 // Verify default zh-CN locale + enable_i18n=true + manual override still respected
