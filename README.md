@@ -25,4 +25,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\package.ps1
 ```
 
 - 构建输出：`release\Codex-Fast模式一键开启.exe`
-- 便携压缩包：`dist\Codex-Fast模式一键开启-Windows-v1.4.1.zip`
+- 便携压缩包：`dist\Codex-Fast模式一键开启-Windows-v1.4.2.zip`

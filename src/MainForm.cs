@@ -52,7 +52,7 @@ namespace CodexFastEnabler
         {
             AutoScaleMode = AutoScaleMode.Font;
             Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular);
-            Text = "Codex App Fast 模式一键开启工具 v1.4.1 (Windows)";
+            Text = "Codex App Fast 模式一键开启工具 v1.4.2 (Windows)";
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(860, 690);
             MinimumSize = new Size(760, 620);
@@ -217,11 +217,18 @@ namespace CodexFastEnabler
             tblOptions.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             tblOptions.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
+            radInPlaceMode = new RadioButton();
+            radInPlaceMode.Text = "原地修改模式（默认：直接修改可写安装目录，自动备份 .fastbak 支持一键还原）";
+            radInPlaceMode.AutoSize = true;
+            radInPlaceMode.Checked = true;
+            radInPlaceMode.Margin = new Padding(0, 2, 0, 4);
+            radInPlaceMode.CheckedChanged += OnModeChanged;
+
             radCopyMode = new RadioButton();
-            radCopyMode.Text = "独立副本模式（推荐微软商店版：复制到可写目录开启，不改动原版）";
+            radCopyMode.Text = "独立副本模式（微软商店版只读目录会自动走此模式：复制到可写目录开启，不改动原版）";
             radCopyMode.AutoSize = true;
-            radCopyMode.Checked = true;
-            radCopyMode.Margin = new Padding(0, 2, 0, 4);
+            radCopyMode.Checked = false;
+            radCopyMode.Margin = new Padding(0, 4, 0, 4);
             radCopyMode.CheckedChanged += OnModeChanged;
 
             Label lblCopyRoot = new Label();
@@ -233,16 +240,12 @@ namespace CodexFastEnabler
             txtCopyRoot = new TextBox();
             txtCopyRoot.Text = CodexLocator.GetDefaultCopyOutputRoot();
             txtCopyRoot.Dock = DockStyle.Fill;
+            txtCopyRoot.Enabled = false;
             txtCopyRoot.Margin = new Padding(0, 4, 6, 4);
 
             btnBrowseCopyRoot = CreateNiceButton("更改目录...");
+            btnBrowseCopyRoot.Enabled = false;
             btnBrowseCopyRoot.Click += OnBrowseCopyRootClick;
-
-            radInPlaceMode = new RadioButton();
-            radInPlaceMode.Text = "原地修改模式（仅限普通可写安装目录，自动备份 .fastbak 支持一键还原）";
-            radInPlaceMode.AutoSize = true;
-            radInPlaceMode.Margin = new Padding(0, 4, 0, 4);
-            radInPlaceMode.CheckedChanged += OnModeChanged;
 
             FlowLayoutPanel flowChecks = new FlowLayoutPanel();
             flowChecks.Dock = DockStyle.Fill;
@@ -280,13 +283,13 @@ namespace CodexFastEnabler
             flowChecks.Controls.Add(chkUnlockReasoning);
             flowChecks.Controls.Add(chkDefaultZhCn);
 
-            tblOptions.Controls.Add(radCopyMode, 0, 0);
-            tblOptions.SetColumnSpan(radCopyMode, 3);
-            tblOptions.Controls.Add(lblCopyRoot, 0, 1);
-            tblOptions.Controls.Add(txtCopyRoot, 1, 1);
-            tblOptions.Controls.Add(btnBrowseCopyRoot, 2, 1);
-            tblOptions.Controls.Add(radInPlaceMode, 0, 2);
+            tblOptions.Controls.Add(radInPlaceMode, 0, 0);
             tblOptions.SetColumnSpan(radInPlaceMode, 3);
+            tblOptions.Controls.Add(radCopyMode, 0, 1);
+            tblOptions.SetColumnSpan(radCopyMode, 3);
+            tblOptions.Controls.Add(lblCopyRoot, 0, 2);
+            tblOptions.Controls.Add(txtCopyRoot, 1, 2);
+            tblOptions.Controls.Add(btnBrowseCopyRoot, 2, 2);
             tblOptions.Controls.Add(flowChecks, 0, 3);
             tblOptions.SetColumnSpan(flowChecks, 3);
 
@@ -457,14 +460,6 @@ namespace CodexFastEnabler
             {
                 CodexInstallInfo info = detectedInstalls[idx];
                 txtSourcePath.Text = info.AppDir;
-                if (info.Kind == InstallKind.MsixStore || !info.IsWritable)
-                {
-                    radCopyMode.Checked = true;
-                }
-                else if (info.Kind == InstallKind.WritableDir)
-                {
-                    radInPlaceMode.Checked = true;
-                }
                 RefreshInspectStatus();
             }
         }
